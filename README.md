@@ -4,7 +4,35 @@ A diff log of the Douban top250 movies.
 
 [GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)
 
-*Updated on 2026-11-23*
+*Updated on 2026-12-01*
+
+## 2026-12-01
+
+### 📊 今日统计
+
+- **总变更数**: 12 部电影
+- **排名变化**: 12 部
+- **评分变化**: 0 部
+- **新上榜**: 0 部
+- **退出榜单**: 0 部
+
+
+#### 排名及分数变化
+
+|     Name    |   Rank   |   Score  |
+| ---------- | -------- | -------- |
+| [恐怖游轮](https://movie.douban.com/subject/3011051) | ↑ 190→189 (+1) | 8.5 |
+| [大鱼](https://movie.douban.com/subject/1291545) | ↓ 160→161 (-1) | 8.8 |
+| [背靠背，脸对脸](https://movie.douban.com/subject/1307856) | ↑ 161→160 (+1) | 9.4 |
+| [城市之光](https://movie.douban.com/subject/1293908) | ↓ 216→217 (-1) | 9.3 |
+| [时空恋旅人](https://movie.douban.com/subject/10577869) | ↑ 122→121 (+1) | 8.8 |
+| [高山下的花环](https://movie.douban.com/subject/1422283) | ↑ 163→162 (+1) | 9.5 |
+| [哈利·波特与死亡圣器(上)](https://movie.douban.com/subject/2051007) | ↑ 217→216 (+1) | 8.6 |
+| [你的名字。](https://movie.douban.com/subject/26683290) | ↓ 162→163 (-1) | 8.5 |
+| [血观音](https://movie.douban.com/subject/27113517) | ↑ 244→243 (+1) | 8.6 |
+| [战争之王](https://movie.douban.com/subject/1419936) | ↓ 243→244 (-1) | 8.7 |
+| [断背山](https://movie.douban.com/subject/1418834) | ↓ 121→122 (-1) | 8.8 |
+| [纵横四海](https://movie.douban.com/subject/1295409) | ↓ 189→190 (-1) | 8.8 |
 
 ## 2026-11-23
 
