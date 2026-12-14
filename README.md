@@ -4,7 +4,27 @@ A diff log of the Douban top250 movies.
 
 [GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)
 
-*Updated on 2026-12-08*
+*Updated on 2026-12-14*
+
+## 2026-12-14
+
+### 📊 今日统计
+
+- **总变更数**: 4 部电影
+- **排名变化**: 4 部
+- **评分变化**: 0 部
+- **新上榜**: 0 部
+- **退出榜单**: 0 部
+
+
+#### 排名及分数变化
+
+|     Name    |   Rank   |   Score  |
+| ---------- | -------- | -------- |
+| [控方证人](https://movie.douban.com/subject/1296141) | ↑ 19→18 (+1) | 9.6 |
+| [勇敢的心](https://movie.douban.com/subject/1294639) | ↓ 125→126 (-1) | 8.9 |
+| [傲慢与偏见](https://movie.douban.com/subject/1418200) | ↑ 126→125 (+1) | 8.7 |
+| [无间道](https://movie.douban.com/subject/1307914) | ↓ 18→19 (-1) | 9.3 |
 
 ## 2026-12-08
 
