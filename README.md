@@ -4,7 +4,35 @@ A diff log of the Douban top250 movies.
 
 [GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)
 
-*Updated on 2026-12-16*
+*Updated on 2026-12-21*
+
+## 2026-12-21
+
+### 📊 今日统计
+
+- **总变更数**: 12 部电影
+- **排名变化**: 12 部
+- **评分变化**: 0 部
+- **新上榜**: 0 部
+- **退出榜单**: 0 部
+
+
+#### 排名及分数变化
+
+|     Name    |   Rank   |   Score  |
+| ---------- | -------- | -------- |
+| [城市之光](https://movie.douban.com/subject/1293908) | ↑ 217→216 (+1) | 9.3 |
+| [哈利·波特与死亡圣器(上)](https://movie.douban.com/subject/2051007) | ↓ 216→217 (-1) | 8.6 |
+| [血战钢锯岭](https://movie.douban.com/subject/26325320) | ↓ 164→165 (-1) | 8.7 |
+| [白日梦想家](https://movie.douban.com/subject/2133323) | ↑ 201→200 (+1) | 8.6 |
+| [7号房的礼物](https://movie.douban.com/subject/10777687) | ↓ 110→111 (-1) | 8.9 |
+| [模仿游戏](https://movie.douban.com/subject/10463953) | ↓ 157→158 (-1) | 8.8 |
+| [心灵奇旅](https://movie.douban.com/subject/24733428) | ↑ 158→157 (+1) | 8.7 |
+| [遗愿清单](https://movie.douban.com/subject/1867345) | ↓ 204→205 (-1) | 8.7 |
+| [末路狂花](https://movie.douban.com/subject/1291992) | ↑ 165→164 (+1) | 9.0 |
+| [头脑特工队](https://movie.douban.com/subject/10533913) | ↑ 111→110 (+1) | 8.9 |
+| [源代码](https://movie.douban.com/subject/3075287) | ↑ 205→204 (+1) | 8.6 |
+| [岁月神偷](https://movie.douban.com/subject/3792799) | ↓ 200→201 (-1) | 8.7 |
 
 ## 2026-12-16
 
