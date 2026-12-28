@@ -4,7 +4,42 @@ A diff log of the Douban top250 movies.
 
 [GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)
 
-*Updated on 2026-12-21*
+*Updated on 2026-12-28*
+
+## 2026-12-28
+
+### 📊 今日统计
+
+- **总变更数**: 10 部电影
+- **排名变化**: 8 部
+- **评分变化**: 0 部
+- **新上榜**: 1 部
+- **退出榜单**: 1 部
+
+#### 新上榜电影 🆕
+
+|   Rank  |     Name     |   Score  |
+| ------- | ------------ | -------- |
+| 249 | [美食总动员](https://movie.douban.com/subject/1793491) | 8.6 |
+
+#### 退出榜单电影 ❌
+
+|   Rank  |     Name     |   Score  |
+| ------- | ------------ | -------- |
+| 249 | [魂断蓝桥](https://movie.douban.com/subject/1293964) | 8.8 |
+
+#### 排名及分数变化
+
+|     Name    |   Rank   |   Score  |
+| ---------- | -------- | -------- |
+| [小鞋子](https://movie.douban.com/subject/1303021) | ↓ 78→79 (-1) | 9.2 |
+| [上帝之城](https://movie.douban.com/subject/1292208) | ↓ 185→186 (-1) | 9.0 |
+| [还有明天](https://movie.douban.com/subject/36445098) | ↑ 79→78 (+1) | 9.3 |
+| [小偷家族](https://movie.douban.com/subject/27622447) | ↓ 195→196 (-1) | 8.7 |
+| [东京教父](https://movie.douban.com/subject/1310177) | ↑ 196→195 (+1) | 9.0 |
+| [记忆碎片](https://movie.douban.com/subject/1304447) | ↑ 186→185 (+1) | 8.7 |
+| [大红灯笼高高挂](https://movie.douban.com/subject/1293323) | ↑ 209→208 (+1) | 8.8 |
+| [疯狂的麦克斯4：狂暴之路](https://movie.douban.com/subject/3592854) | ↓ 208→209 (-1) | 8.7 |
 
 ## 2026-12-21
 
