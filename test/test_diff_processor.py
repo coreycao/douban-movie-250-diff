@@ -6,6 +6,11 @@ import shutil
 from unittest.mock import patch, mock_open
 from datetime import date
 from src.diff_processor import DiffProcessor, MovieChanges
+from src.readme_renderer import (
+    render_changes_table,
+    render_movie_table,
+    render_summary,
+)
 
 
 class TestMovieChanges(unittest.TestCase):
@@ -204,10 +209,7 @@ class TestDiffProcessorCompareMovies(unittest.TestCase):
 
 
 class TestDiffProcessorFormatting(unittest.TestCase):
-    """测试格式化输出"""
-
-    def setUp(self):
-        self.processor = DiffProcessor()
+    """测试 markdown 渲染输出（直接测 readme_renderer，渲染层已从 DiffProcessor 抽离）"""
 
     def test_format_movie_table(self):
         """测试电影表格格式"""
@@ -226,7 +228,7 @@ class TestDiffProcessorFormatting(unittest.TestCase):
             },
         ]
 
-        table = self.processor._format_movie_table(movies)
+        table = render_movie_table(movies)
 
         self.assertIn('|   Rank  |', table)
         self.assertIn('| ------- |', table)
@@ -243,7 +245,7 @@ class TestDiffProcessorFormatting(unittest.TestCase):
             )
         ]
 
-        table = self.processor._format_changes_table(changes)
+        table = render_changes_table(changes)
 
         self.assertIn('|     Name    |', table)
         # 排名下降，显示 ↓ 和变化幅度
@@ -262,7 +264,7 @@ class TestDiffProcessorFormatting(unittest.TestCase):
             )
         ]
 
-        table = self.processor._format_changes_table(changes)
+        table = render_changes_table(changes)
 
         # 排名不变应显示 —
         self.assertIn('| — |', table)
@@ -281,7 +283,7 @@ class TestDiffProcessorFormatting(unittest.TestCase):
             ]
         )
 
-        summary = self.processor._generate_summary(changes)
+        summary = render_summary(changes)
 
         self.assertIn('📊', summary)
         self.assertIn('总变更数**: 4', summary)
@@ -294,7 +296,7 @@ class TestDiffProcessorFormatting(unittest.TestCase):
         """测试无变化时的统计摘要"""
         changes = MovieChanges(added=[], removed=[], changed=[])
 
-        summary = self.processor._generate_summary(changes)
+        summary = render_summary(changes)
 
         self.assertIn('总变更数**: 0', summary)
         self.assertIn('排名变化**: 0', summary)

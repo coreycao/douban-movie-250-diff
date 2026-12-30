@@ -7,11 +7,8 @@ from src.common import PATHS, log, write_text_atomic
 from src.diff_record import save_diff_record
 from src.readme_renderer import (
     extract_history_sections,
-    render_changes_table,
     render_diff_section,
     render_header,
-    render_movie_table,
-    render_summary,
 )
 
 
@@ -133,18 +130,6 @@ class DiffProcessor:
             content += "\n"
         content += "".join(history_sections)
         write_text_atomic(self.readme_file, content)
-
-    def _format_movie_table(self, movies: List[Dict[str, Any]]) -> str:
-        """格式化电影表格"""
-        return render_movie_table(movies)
-
-    def _generate_summary(self, changes: 'MovieChanges') -> str:
-        """生成变更统计摘要"""
-        return render_summary(changes)
-
-    def _format_changes_table(self, changes: List[Tuple[Dict[str, Any], Dict[str, Any]]]) -> str:
-        """格式化变更表格，增强显示变化方向和幅度"""
-        return render_changes_table(changes)
 
 
 @dataclass
