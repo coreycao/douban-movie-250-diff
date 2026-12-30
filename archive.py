@@ -46,10 +46,11 @@ def count_entries_and_movies(filepath: str) -> tuple:
 
         entries = len(extract_date_headings(content))
 
-        # 统计唯一电影数（通过链接数量）
+        # 统计唯一电影数：按 subject id 而非链接文本——
+        # 两部不同电影同名会并成一条，同一部电影改名会数成两条
         # 链接尾斜杠可有可无：spider 存的是无尾斜杠链接，旧归档里有带尾斜杠的
-        movies = re.findall(r'\[([^\]]+)\]\(https://movie\.douban\.com/subject/\d+/?\)', content)
-        unique_movies = len(set(movies))
+        subject_ids = re.findall(r'\[([^\]]+)\]\(https://movie\.douban\.com/subject/(\d+)/?\)', content)
+        unique_movies = len({subject_id for _, subject_id in subject_ids})
 
         return entries, unique_movies
     except Exception as e:
