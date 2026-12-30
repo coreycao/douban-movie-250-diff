@@ -3,6 +3,7 @@ from datetime import date
 from types import SimpleNamespace
 
 from src.readme_renderer import (
+    DAILY_PIPELINE_BADGE,
     extract_date_headings,
     extract_history_sections,
     render_diff_section,
@@ -18,6 +19,9 @@ class TestReadmeRenderer(unittest.TestCase):
 
         self.assertIn("# Douban-Movie-250-Diff", header)
         self.assertIn("[GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)", header)
+        # 徽章独占一行，位于 GitHub Pages 链接之后
+        self.assertIn(f"{DAILY_PIPELINE_BADGE}\n\n", header)
+        self.assertGreater(header.index(f"{DAILY_PIPELINE_BADGE}\n\n"), header.index("[GitHub Pages]"))
         self.assertIn("*Updated on 2026-06-29*", header)
 
     def test_render_diff_section_covers_all_change_types(self):

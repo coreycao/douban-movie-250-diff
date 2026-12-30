@@ -5,6 +5,10 @@ from typing import Any
 PROJECT_TITLE = "Douban-Movie-250-Diff"
 PROJECT_DESCRIPTION = "A diff log of the Douban top250 movies."
 GITHUB_PAGES_URL = "https://coreycao.github.io/douban-movie-250-diff/"
+DAILY_PIPELINE_BADGE = (
+    "[![daily pipeline](https://github.com/coreycao/douban-movie-250-diff/actions/workflows/actions.yml/badge.svg)]"
+    "(https://github.com/coreycao/douban-movie-250-diff/actions/workflows/actions.yml)"
+)
 DATE_HEADING_RE = re.compile(r'^## (\d{4}-\d{2}-\d{2})', re.MULTILINE)
 
 
@@ -14,6 +18,7 @@ def render_header(updated_date: date | str) -> str:
         f"# {PROJECT_TITLE}\n\n"
         f"{PROJECT_DESCRIPTION}\n\n"
         f"[GitHub Pages]({GITHUB_PAGES_URL})\n\n"
+        f"{DAILY_PIPELINE_BADGE}\n\n"
         f"*Updated on {_date_text(updated_date)}*\n\n"
     )
 
