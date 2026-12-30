@@ -151,80 +151,95 @@ def update_index():
     log("Index updated successfully")
 
 
+def split_date_sections(content: str) -> list[list[str]]:
+    """把 markdown 文本按日期标题切成章节列表；首个标题之前的内容（README 头部/旧元信息）忽略"""
+    sections: list[list[str]] = []
+    current: list[str] | None = None
+    for line in content.splitlines(keepends=True):
+        if DATE_HEADING_RE.match(line):
+            if current:
+                sections.append(current)
+            current = [line]
+        elif current is not None:
+            current.append(line)
+    if current:
+        sections.append(current)
+    return sections
+
+
+def section_date(section: list[str]) -> str:
+    """章节的日期标题（YYYY-MM-DD），章节首行必为日期标题"""
+    return DATE_HEADING_RE.match(section[0]).group(1)
+
+
+def read_archive_sections(filepath: str) -> list[list[str]]:
+    """读取已有归档文件中的章节；文件不存在视为空。其他读错误直接抛出，避免覆盖丢历史"""
+    try:
+        with open(filepath, encoding='utf-8') as f:
+            return split_date_sections(f.read())
+    except FileNotFoundError:
+        return []
+
+
+def merge_sections(existing: list[list[str]], incoming: list[list[str]]) -> list[list[str]]:
+    """按日期标题合并章节：已有归档中的日期保留旧副本，同一来源内先出现者优先，输出按日期新→旧"""
+    by_date: dict[str, list[str]] = {}
+    for section in existing:
+        by_date.setdefault(section_date(section), section)
+    for section in incoming:
+        by_date.setdefault(section_date(section), section)
+    return [by_date[date_str] for date_str in sorted(by_date, reverse=True)]
+
+
+def render_archive_file(month_key: str, sections: list[list[str]], archived_date: datetime.date) -> str:
+    """组装单个月份归档文件：按文件内实际内容重算元信息块 + 章节正文"""
+    dates = [section_date(section) for section in sections]
+    lines = [
+        f"<!-- Archive: {month_key} -->\n",
+        # README/归档中日期按新→旧排列，Date Range 统一为时间正序（早 ~ 晚），
+        # INDEX.md 与 sitegen 都按 "起点 ~ 终点" 顺序解析展示
+        f"<!-- Date Range: {min(dates)} ~ {max(dates)} -->\n",
+        f"<!-- Archived: {archived_date.isoformat()} -->\n",
+        f"<!-- Total Entries: {len(sections)} -->\n",
+        "\n",
+    ]
+    for section in sections:
+        normalized = list(section)
+        if not normalized[-1].endswith('\n'):
+            normalized[-1] += '\n'
+        lines.extend(normalized)
+    return "".join(lines)
+
+
 def archive_data():
-    """归档数据 - 使用新格式"""
+    """归档数据 - 按各章节自身的月份归档，并与已有月份文件合并"""
     today = datetime.date.today()
 
     # 读取当前 README
     try:
         with open(PATHS['readme_filename'], encoding='utf-8') as f_readme:
-            lines = f_readme.readlines()
+            readme_content = f_readme.read()
     except FileNotFoundError:
         log("README file not found")
         return
 
-    # 查找第一个日期条目
-    first_date = None
-    for line in lines:
-        match = DATE_HEADING_RE.match(line)
-        if match:
-            first_date = match.group(1)
-            break
-
-    if not first_date:
+    readme_sections = split_date_sections(readme_content)
+    if not readme_sections:
         log("No date entries found in README")
         return
 
-    # 解析日期获取月份
-    try:
-        date_obj = datetime.datetime.strptime(first_date, '%Y-%m-%d')
-        month_str = date_obj.strftime('%Y-%m')
-    except ValueError:
-        log(f"Invalid date format: {first_date}")
-        return
+    # 按章节自身的月份分组：月度 cron 延迟到新月初次运行时，上月条目仍归档到上月文件，
+    # 不会被整体归入本月
+    groups: dict[str, list[list[str]]] = {}
+    for section in readme_sections:
+        groups.setdefault(section_date(section)[:7], []).append(section)
 
-    # 提取内容（跳过 README 头部）
-    content_start = None
-    for i, line in enumerate(lines):
-        if DATE_HEADING_RE.match(line):
-            content_start = i
-            break
-
-    if content_start is None:
-        log("No content to archive")
-        return
-
-    archive_lines = lines[content_start:]
-
-    # 统计条目数
-    entries = len([line for line in archive_lines if DATE_HEADING_RE.match(line)])
-
-    # 解析最后一个日期
-    last_date = first_date
-    for line in reversed(archive_lines):
-        match = DATE_HEADING_RE.match(line)
-        if match:
-            last_date = match.group(1)
-            break
-
-    # 生成归档文件内容（新格式）
-    # README 日期按新→旧排列，Date Range 统一为时间正序（早 ~ 晚），
-    # generate_site.py 与 INDEX.md 都按 "起点 ~ 终点" 顺序解析展示
-    range_start, range_end = sorted([first_date, last_date])
-    archive_content = f"<!-- Archive: {month_str} -->\n"
-    archive_content += f"<!-- Date Range: {range_start} ~ {range_end} -->\n"
-    archive_content += f"<!-- Archived: {today.isoformat()} -->\n"
-    archive_content += f"<!-- Total Entries: {entries} -->\n"
-    archive_content += "\n"
-    archive_content += "".join(archive_lines)
-
-    # 写入归档文件
     os.makedirs(PATHS['archive_dir'], exist_ok=True)
-    archive_filename = os.path.join(PATHS['archive_dir'], f"{month_str}.md")
-
-    write_text_atomic(archive_filename, archive_content)
-
-    log(f"Archived to {month_str}.md")
+    for month_key, incoming in groups.items():
+        archive_filename = os.path.join(PATHS['archive_dir'], f"{month_key}.md")
+        merged = merge_sections(read_archive_sections(archive_filename), incoming)
+        write_text_atomic(archive_filename, render_archive_file(month_key, merged, today))
+        log(f"Archived to {month_key}.md ({len(merged)} entries)")
 
     # 更新索引
     update_index()
