@@ -1,6 +1,7 @@
-import unittest
 import threading
+import unittest
 from unittest.mock import patch
+
 from src.spider import RateLimiter
 
 
@@ -215,7 +216,7 @@ class TestRateLimiterConcurrency(_MockedTimeTestCase):
 
         # 创建多个线程
         threads = []
-        for i in range(3):
+        for _ in range(3):
             t = threading.Thread(target=worker)
             threads.append(t)
             t.start()

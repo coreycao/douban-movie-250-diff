@@ -1,10 +1,11 @@
-import unittest
 import json
 import os
-import tempfile
 import shutil
-from unittest.mock import patch, mock_open
+import tempfile
+import unittest
 from datetime import date
+from unittest.mock import patch
+
 from src.diff_processor import DiffProcessor, MovieChanges
 from src.readme_renderer import (
     render_changes_table,
@@ -345,12 +346,12 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         self.assertTrue(os.path.exists(self.original_paths['readme_filename']))
 
         # 验证 JSON 内容
-        with open(self.original_paths['movie_list_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['movie_list_filename'], encoding='utf-8') as f:
             saved_movies = json.load(f)
         self.assertEqual(saved_movies, latest_movies)
 
         # 验证 README 内容
-        with open(self.original_paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['readme_filename'], encoding='utf-8') as f:
             readme_content = f.read()
         self.assertIn('Douban-Movie-250-Diff', readme_content)
         self.assertIn(str(date.today()), readme_content)
@@ -394,7 +395,7 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         self.assertTrue(result)
 
         # 验证 README 内容更新
-        with open(self.original_paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['readme_filename'], encoding='utf-8') as f:
             readme_content = f.read()
 
         self.assertIn('## ' + str(date.today()), readme_content)
@@ -425,7 +426,7 @@ class TestDiffProcessorIntegration(unittest.TestCase):
 
         self.processor._update_readme(changes)
 
-        with open(self.original_paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['readme_filename'], encoding='utf-8') as f:
             readme_content = f.read()
 
         self.assertNotIn("## 2026-06-01\n\n", readme_content)
@@ -471,10 +472,10 @@ class TestDiffProcessorIntegration(unittest.TestCase):
             self.processor.process_diff([{'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0'}])
 
         # README 历史未被清空
-        with open(self.original_paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['readme_filename'], encoding='utf-8') as f:
             self.assertIn('## 2026-06-01', f.read())
         # state 文件未被覆盖
-        with open(self.original_paths['movie_list_filename'], 'r') as f:
+        with open(self.original_paths['movie_list_filename']) as f:
             self.assertEqual(f.read(), '{broken json')
 
     def test_create_initial_readme_preserves_history(self):
@@ -490,7 +491,7 @@ class TestDiffProcessorIntegration(unittest.TestCase):
 
         self.processor.process_diff([{'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0'}])
 
-        with open(self.original_paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['readme_filename'], encoding='utf-8') as f:
             content = f.read()
         self.assertIn('## 2026-06-01', content)
         self.assertIn('Updated on', content)
@@ -510,14 +511,14 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         ]
 
         def fake_write(file_name, text):
-            raise IOError('disk full')
+            raise OSError('disk full')
 
         with patch('src.diff_processor.write_text_atomic', side_effect=fake_write):
             with self.assertRaises(IOError):
                 self.processor.process_diff(updated_movies)
 
         # state 未被推进：下次运行会重试同一批变更
-        with open(self.original_paths['movie_list_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['movie_list_filename'], encoding='utf-8') as f:
             saved = json.load(f)
         self.assertEqual(saved, movies)
 
@@ -538,7 +539,7 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         record_path = os.path.join(self.diffs_dir, f"{date.today().isoformat()}.json")
         self.assertTrue(os.path.exists(record_path))
 
-        with open(record_path, 'r', encoding='utf-8') as f:
+        with open(record_path, encoding='utf-8') as f:
             record = json.load(f)
 
         self.assertEqual(record['date'], date.today().isoformat())
@@ -585,12 +586,12 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         ]
 
         with patch('src.diff_processor.save_diff_record',
-                   side_effect=IOError('disk full')):
+                   side_effect=OSError('disk full')):
             with self.assertRaises(IOError):
                 self.processor.process_diff(updated_movies)
 
         # state 未被推进：下次运行会重试同一批变更
-        with open(self.original_paths['movie_list_filename'], 'r', encoding='utf-8') as f:
+        with open(self.original_paths['movie_list_filename'], encoding='utf-8') as f:
             saved = json.load(f)
         self.assertEqual(saved, movies)
 

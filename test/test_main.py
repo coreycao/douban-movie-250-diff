@@ -81,7 +81,7 @@ class TestMainMockMode(unittest.TestCase):
         self.assertTrue(result)
         mock_spider.assert_not_called()
 
-        with open(self.readme_file, 'r', encoding='utf-8') as f:
+        with open(self.readme_file, encoding='utf-8') as f:
             readme_content = f.read()
         self.assertIn(f"## {date.today().isoformat()}", readme_content)
         self.assertIn("新上榜电影", readme_content)
@@ -89,14 +89,14 @@ class TestMainMockMode(unittest.TestCase):
         self.assertIn("排名及分数变化", readme_content)
         self.assertIn("Mock Movie C", readme_content)
 
-        with open(self.state_file, 'r', encoding='utf-8') as f:
+        with open(self.state_file, encoding='utf-8') as f:
             saved_movies = json.load(f)
         self.assertEqual(saved_movies, self.latest_movies)
 
         # 结构化 diff 记录也应写入（站点的权威数据源）
         record_path = os.path.join(self.diffs_dir, f"{date.today().isoformat()}.json")
         self.assertTrue(os.path.exists(record_path))
-        with open(record_path, 'r', encoding='utf-8') as f:
+        with open(record_path, encoding='utf-8') as f:
             record = json.load(f)
         self.assertEqual(record['date'], date.today().isoformat())
         self.assertEqual([m['id'] for m in record['added']], ['1000003'])

@@ -1,9 +1,10 @@
-import unittest
 import os
-import tempfile
 import shutil
+import tempfile
+import unittest
 from unittest.mock import patch
-from archive import parse_archive_dates, count_entries_and_movies, generate_index_entry, archive_data
+
+from archive import archive_data, count_entries_and_movies, generate_index_entry, parse_archive_dates
 
 
 class TestParseArchiveDates(unittest.TestCase):
@@ -242,7 +243,7 @@ class TestArchiveData(unittest.TestCase):
         with patch('archive.PATHS', self.paths):
             archive_data()
 
-        with open(self.paths['readme_filename'], 'r', encoding='utf-8') as f:
+        with open(self.paths['readme_filename'], encoding='utf-8') as f:
             readme_content = f.read()
 
         self.assertIn("[GitHub Pages](https://coreycao.github.io/douban-movie-250-diff/)", readme_content)

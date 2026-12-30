@@ -3,8 +3,8 @@ import os
 import tempfile
 import unittest
 
-from src.diff_record import build_diff_record, movie_record, save_diff_record
 from src.diff_processor import MovieChanges
+from src.diff_record import build_diff_record, movie_record, save_diff_record
 
 
 def make_movie(rank, movie_id):
@@ -83,7 +83,7 @@ class TestSaveDiffRecord(unittest.TestCase):
 
         path = os.path.join(self.diffs_dir, '2026-12-30.json')
         self.assertTrue(os.path.exists(path))
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             record = json.load(f)
         self.assertEqual(record['date'], '2026-12-30')
 
@@ -96,7 +96,7 @@ class TestSaveDiffRecord(unittest.TestCase):
         save_diff_record(self.diffs_dir, '2026-12-30', second)
 
         path = os.path.join(self.diffs_dir, '2026-12-30.json')
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             record = json.load(f)
         self.assertEqual([m['id'] for m in record['added']], ['22'])
 

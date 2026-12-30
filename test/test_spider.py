@@ -1,8 +1,11 @@
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from bs4 import BeautifulSoup
-from src.spider import MovieSpider
 from requests.exceptions import RequestException
+
+from src.spider import MovieSpider
+
 
 def make_movie(rank, movie_id=None):
     """构造一条符合 spider 输出结构的电影记录"""
@@ -71,19 +74,21 @@ class TestMovieSpider(unittest.TestCase):
     def setUp(self):
         self.spider = MovieSpider()
 
+    @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速（重试次数等断言不变）
     @patch('requests.get')
-    def test_fetch_page_request_failure(self, mock_get):
+    def test_fetch_page_request_failure(self, mock_get, _mock_sleep):
         # 模拟请求失败场景
         mock_get.side_effect = RequestException('Connection error')
-        
+
         with self.assertRaises(RuntimeError) as context:
             self.spider._fetch_page(0, 1)
-        
+
         self.assertIn('Failed to fetch page 1 after 3 retries', str(context.exception))
         self.assertEqual(mock_get.call_count, 3)  # 确认重试3次
 
+    @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速
     @patch('requests.get')
-    def test_fetch_page_bad_status(self, mock_get):
+    def test_fetch_page_bad_status(self, mock_get, _mock_sleep):
         # 模拟非200状态码响应
         mock_response = MagicMock()
         mock_response.status_code = 403
@@ -109,8 +114,9 @@ class TestMovieSpider(unittest.TestCase):
         with self.assertRaises(AttributeError):
             self.spider._parse_movie_item(invalid_item)
 
+    @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速
     @patch('requests.get')
-    def test_fetch_movie_list_partial_failure(self, mock_get):
+    def test_fetch_movie_list_partial_failure(self, mock_get, _mock_sleep):
         # 模拟部分页面获取失败
         def mock_response(*args, **kwargs):
             start = int(kwargs['params']['start'])
@@ -123,7 +129,7 @@ class TestMovieSpider(unittest.TestCase):
         
         mock_get.side_effect = mock_response
         
-        with self.assertRaises(Exception):
+        with self.assertRaises(Exception):  # noqa: B017 — 有意放宽：只验证失败会向上传播
             self.spider.fetch_movie_list()
 
 if __name__ == '__main__':

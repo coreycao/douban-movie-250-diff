@@ -3,9 +3,8 @@ import tempfile
 import unittest
 
 from sitegen.markdown_parser import parse_archive_meta, parse_markdown_diffs
-from src.readme_renderer import render_diff_section
 from src.diff_processor import MovieChanges
-
+from src.readme_renderer import render_diff_section
 
 NEW_FORMAT_MD = """# Douban-Movie-250-Diff
 
