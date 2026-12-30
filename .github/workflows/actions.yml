@@ -5,6 +5,9 @@ on:
     - cron: '0 12 * * *' # runs at 12:00 everyday
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,7 +40,7 @@ jobs:
           git add README.md recently_movie_250.json
           # 结构化 diff 记录；首个有变化的日子才会创建该目录
           if [ -d diffs ]; then git add diffs; fi
-          git diff-index --quiet HEAD || (git commit -m "Auto updated" --allow-empty)
+          git diff-index --quiet HEAD || (git commit -m "Auto updated")
 
       - name: push changes
         run: |
