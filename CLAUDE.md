@@ -34,7 +34,10 @@ uv run python archive.py
 # Rebuild the static site into _site/
 uv run python generate_site.py
 
-# Run tests (all network calls are mocked; no test hits Douban)
+# Lint (ruff: line-length 120, py312, E4/E7/E9/F/I/UP/B — the CI gate)
+uv run ruff check .
+
+# Run tests (all network calls are mocked; no test hits Douban; ~0.1s)
 uv run python -m unittest discover -s test
 # Run a single test file
 uv run python -m unittest test.test_spider
@@ -45,17 +48,18 @@ uv run python -m unittest test.test_spider
 Daily pipeline (`main.py`):
 
 1. **MovieSpider** (`src/spider.py`): fetches 10 pages × 25 movies from Douban Top 250.
-   - Rate limiting: token-bucket limiter (0.3 req/s) plus 2–5s random delay between pages; random User-Agent rotation from a pool in `src/common.py`.
-   - Retry: 3 attempts per page with increasing backoff; page-structure anomalies (anti-crawler pages) raise and are retried.
+   - Rate limiting: token-bucket limiter (0.3 req/s, `time.monotonic` clock, single-threaded by contract) plus 2–5s random delay between pages; random User-Agent rotation per request via `get_headers()` (`src/common.py`) over one reused `requests.Session` (keep-alive).
+   - Retry: 3 attempts per page with increasing backoff (tuning lives in `REQUEST_CONFIG`); page-structure anomalies (anti-crawler pages) raise and are retried. Per-item parse errors intentionally do NOT retry — fail fast, see the comment at `_parse_movie_item`.
    - Completeness validation before anything downstream: exactly 250 movies, ranks exactly 1..250, unique ids. A partial fetch aborts the run — never diff against incomplete data (it would look like mass exits from the list).
+   - Movie records carry `rank, name, link, score, id` — the `pic` field was dropped (no consumer; the site can't hotlink Douban posters).
 
 2. **DiffProcessor** (`src/diff_processor.py`): loads previous state from `recently_movie_250.json`, compares by movie `id` (added / removed / rank-or-score changed), then writes in this order: README.md → `diffs/<date>.json` → state file. Any failure aborts before the state advances, so the next run retries the same batch of changes — a diff can be re-rendered but never silently dropped. All writes are atomic (`write_text_atomic` in `src/common.py`).
 
-3. **Diff record schema** (`src/diff_record.py`): the data contract between the pipeline and the site. Movie records contain exactly `id, name, link, rank, score` (`pic` has no consumer and is not persisted).
+3. **Diff record schema** (`src/diff_record.py`): the data contract between the pipeline and the site. Movie records contain exactly `id, name, link, rank, score`.
 
 Monthly (`archive.py`, runs on the 1st):
 
-4. Moves README's diff sections into `archive/YYYY-MM.md` (metadata in HTML comments), regenerates `archive/INDEX.md`, resets README.
+4. Files each README date section under **its own** month (`archive/YYYY-MM.md`, metadata in recomputed HTML comments) — a delayed cron run files the previous month's sections into that month's file, never into the run date's month. Existing monthly files are merged (dedupe by date heading, existing copy wins; newest-first order). Unique movies are counted by subject id, not link text. Regenerates `archive/INDEX.md`, resets README. All writes atomic.
 
 Static site (`generate_site.py` — thin entry point; implementation in the `sitegen/` package):
 
@@ -86,14 +90,16 @@ Key invariants (guarded by tests, keep them intact):
 
 ## GitHub Actions
 
-- `actions.yml` — daily 12:00 UTC: tests (gate) → `main.py` → commit README/state/diffs
-- `run_archive.yml` — monthly on the 1st at 10:00 UTC: `archive.py` → commit README/archive
-- `run_tests.yml` — on push/PR to main
-- `deploy_site.yml` — after either of the first two succeeds: `generate_site.py` → deploy Pages (with one automatic retry for a transient artifact-metadata failure; the first deploy step is `continue-on-error` so a successful retry ends the job green)
+- `actions.yml` — daily 12:00 UTC: lint + tests (gates) → `main.py` → commit README/state/diffs. Token scoped to `contents: write`.
+- `run_archive.yml` — monthly on the 1st at 10:00 UTC: `archive.py` → commit README/archive. Token scoped to `contents: write`.
+- `run_tests.yml` — on push/PR to main: lint + tests. Token scoped to `contents: read`.
+- `deploy_site.yml` — after either of the first two succeeds: `generate_site.py` (uv-pinned interpreter, same as everything else) → deploy Pages (with one automatic retry for a transient artifact-metadata failure; the first deploy step is `continue-on-error` so a successful retry ends the job green)
+
+The README header (rendered by `render_header`) carries the daily-pipeline badge; README.md itself is pipeline data — never hand-edit it.
 
 ## Testing
 
-unittest suite in `test/` (no `__init__.py`; namespace package — run from the repo root):
+unittest suite in `test/` (regular package with `__init__.py`; run from the repo root). 130 tests, ~0.1s. Lint gate: `uv run ruff check .` (config in pyproject.toml; the dev group provides ruff).
 
 - `test_spider.py` — validation, retries, parsing failures (mocked network)
 - `test_diff_processor.py` — comparison, corrupt-state guards, write-order retry semantics, diff-record writing
@@ -109,7 +115,7 @@ unittest suite in `test/` (no `__init__.py`; namespace package — run from the 
 
 ## Code Notes
 
-- The spider targets Douban's CSS classes (`grid_view`, `item`, `pic`, `info`, …); movie ids are extracted from the URL path.
+- The spider targets Douban's CSS classes (`grid_view`, `item`, `pic`, `info`, …); movie ids are extracted from the URL path. (The CSS class `pic` is unrelated to the dropped `pic` field — it's still parsed for the rank.)
 - Rank/score are carried as strings throughout the pipeline (as the spider produces them); renderers format deltas like `↑ 150→149 (+1)`.
 - Douban's CDN rejects hotlinked posters (Referer check), so the site renders a dense text index instead of poster images.
 - `diffs/` accumulates one small JSON per changed day, indefinitely — the site overlays them by date; it is fine for it to grow.
