@@ -144,7 +144,7 @@ def generate():
     movies = []
     json_path = base_dir / 'recently_movie_250.json'
     if json_path.exists():
-        with open(json_path, 'r', encoding='utf-8') as f:
+        with open(json_path, encoding='utf-8') as f:
             movies = json.load(f)
         print(f"Loaded {len(movies)} movies from recently_movie_250.json")
 

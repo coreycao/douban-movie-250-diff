@@ -1,7 +1,6 @@
 import re
 from datetime import date
-from typing import Any, Dict, List, Tuple
-
+from typing import Any
 
 PROJECT_TITLE = "Douban-Movie-250-Diff"
 PROJECT_DESCRIPTION = "A diff log of the Douban top250 movies."
@@ -58,7 +57,7 @@ def render_summary(changes: Any) -> str:
     )
 
 
-def render_movie_table(movies: List[Dict[str, Any]]) -> str:
+def render_movie_table(movies: list[dict[str, Any]]) -> str:
     """渲染新上榜/退出榜单电影表格。"""
     rows = [
         "|   Rank  |     Name     |   Score  |",
@@ -69,7 +68,7 @@ def render_movie_table(movies: List[Dict[str, Any]]) -> str:
     return "\n".join(rows) + "\n"
 
 
-def render_changes_table(changes: List[Tuple[Dict[str, Any], Dict[str, Any]]]) -> str:
+def render_changes_table(changes: list[tuple[dict[str, Any], dict[str, Any]]]) -> str:
     """渲染排名/评分变化表格。"""
     rows = [
         "|     Name    |   Rank   |   Score  |",
@@ -106,7 +105,7 @@ def format_score_change(old_score: str, new_score: str) -> str:
     return f"{direction} {old_score}→{new_score} ({sign}{score_change:.1f})"
 
 
-def extract_history_sections(lines: List[str], current_date: date | str) -> List[str]:
+def extract_history_sections(lines: list[str], current_date: date | str) -> list[str]:
     """提取历史章节，过滤当天章节和没有正文的空日期标题。"""
     current_heading = f"## {_date_text(current_date)}"
     sections = []
@@ -130,7 +129,7 @@ def extract_history_sections(lines: List[str], current_date: date | str) -> List
     return sections
 
 
-def extract_date_headings(content: str) -> List[str]:
+def extract_date_headings(content: str) -> list[str]:
     """提取 Markdown 中所有日期章节。"""
     return DATE_HEADING_RE.findall(content)
 

@@ -20,20 +20,19 @@ movie 字段见 MOVIE_FIELDS（pic 无任何消费方，不落盘）。
 
 import json
 import os
-from typing import Any, Dict
+from typing import Any
 
 from src.common import write_text_atomic
-
 
 MOVIE_FIELDS = ('id', 'name', 'link', 'rank', 'score')
 
 
-def movie_record(movie: Dict[str, Any]) -> Dict[str, Any]:
+def movie_record(movie: dict[str, Any]) -> dict[str, Any]:
     """提取 diff 记录所需的电影字段（多余字段如 pic 不落盘）。"""
     return {field: movie[field] for field in MOVIE_FIELDS}
 
 
-def build_diff_record(day: str, changes: Any) -> Dict[str, Any]:
+def build_diff_record(day: str, changes: Any) -> dict[str, Any]:
     """把 MovieChanges 转成可 JSON 序列化的 diff 记录。"""
     return {
         'date': day,

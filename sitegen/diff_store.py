@@ -14,7 +14,6 @@ import re
 
 from .models import ChangeEntry, DailyDiff
 
-
 # markdown 解析器会从 URL 中的 id 重构链接（固定加尾斜杠），
 # JSON 路径必须做同样的规范化，切换数据源时输出才逐字节一致。
 _RE_DOUBAN_LINK = re.compile(r'https?://movie\.douban\.com/subject/(\d+)/?$')
@@ -32,7 +31,7 @@ def load_daily_diffs(diffs_dir: str) -> list[DailyDiff]:
     pattern = os.path.join(diffs_dir, '*.json')
     records = []
     for path in sorted(glob.glob(pattern)):
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             records.append(json.load(f))
     return [daily_diff_from_record(record) for record in records]
 

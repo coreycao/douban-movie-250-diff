@@ -2,7 +2,8 @@ import json
 import os
 from dataclasses import dataclass
 from datetime import date
-from typing import Dict, List, Tuple, Any
+from typing import Any
+
 from src.common import PATHS, log, write_text_atomic
 from src.diff_record import save_diff_record
 from src.readme_renderer import (
@@ -20,7 +21,7 @@ class DiffProcessor:
         self.readme_file = readme_file or PATHS['readme_filename']
         self.diffs_dir = diffs_dir or PATHS['diffs_dir']
 
-    def process_diff(self, latest_movies: List[Dict[str, Any]]) -> bool:
+    def process_diff(self, latest_movies: list[dict[str, Any]]) -> bool:
         """处理电影列表差异并生成报告。
 
         失败时抛出异常（由调用方决定退出码），绝不吞错；
@@ -41,7 +42,7 @@ class DiffProcessor:
             return True
         return False
 
-    def _load_recent_movies(self) -> List[Dict[str, Any]]:
+    def _load_recent_movies(self) -> list[dict[str, Any]]:
         """加载最近的电影列表。
 
         文件不存在视为首次运行；文件存在但损坏则大声失败——
@@ -51,13 +52,13 @@ class DiffProcessor:
             log(f"State file {self.movie_list_file} not found; starting fresh")
             return []
         try:
-            with open(self.movie_list_file, 'r', encoding='utf-8') as f:
+            with open(self.movie_list_file, encoding='utf-8') as f:
                 movies = json.load(f)
-        except (IOError, json.JSONDecodeError) as e:
+        except (OSError, json.JSONDecodeError) as e:
             raise RuntimeError(
                 f"State file {self.movie_list_file} exists but cannot be parsed; "
                 f"refusing to reset diff history. Restore or fix the file first. ({e})"
-            )
+            ) from e
         if not isinstance(movies, list):
             raise RuntimeError(
                 f"State file {self.movie_list_file} must contain a JSON array, "
@@ -65,11 +66,11 @@ class DiffProcessor:
             )
         return movies
 
-    def _save_latest_movies(self, movies: List[Dict[str, Any]]) -> None:
+    def _save_latest_movies(self, movies: list[dict[str, Any]]) -> None:
         """原子保存最新的电影列表"""
         write_text_atomic(self.movie_list_file, json.dumps(movies, ensure_ascii=False, indent=2))
 
-    def _compare_movies(self, recent: List[Dict[str, Any]], latest: List[Dict[str, Any]]) -> 'MovieChanges':
+    def _compare_movies(self, recent: list[dict[str, Any]], latest: list[dict[str, Any]]) -> 'MovieChanges':
         """比较新旧电影列表的差异"""
         recent_dict = {movie['id']: movie for movie in recent}
         latest_dict = {movie['id']: movie for movie in latest}
@@ -102,9 +103,9 @@ class DiffProcessor:
         history_sections = []
         if os.path.exists(self.readme_file):
             try:
-                with open(self.readme_file, 'r', encoding='utf-8') as f:
+                with open(self.readme_file, encoding='utf-8') as f:
                     history_sections = extract_history_sections(f.readlines(), today)
-            except IOError as e:
+            except OSError as e:
                 log(f"Could not read existing README: {e}")
             if history_sections:
                 log("Existing README history found; preserving it")
@@ -120,7 +121,7 @@ class DiffProcessor:
         失败时抛出异常——调用方依赖这一点在推进 state 前中止。
         """
         today = date.today()
-        with open(self.readme_file, 'r', encoding='utf-8') as f:
+        with open(self.readme_file, encoding='utf-8') as f:
             old_content = f.readlines()
 
         content = render_header(today)
@@ -135,9 +136,9 @@ class DiffProcessor:
 @dataclass
 class MovieChanges:
     """电影变更记录类"""
-    added: List[Dict[str, Any]]
-    removed: List[Dict[str, Any]]
-    changed: List[Tuple[Dict[str, Any], Dict[str, Any]]]
+    added: list[dict[str, Any]]
+    removed: list[dict[str, Any]]
+    changed: list[tuple[dict[str, Any], dict[str, Any]]]
 
     def has_changes(self) -> bool:
         """检查是否有变更"""

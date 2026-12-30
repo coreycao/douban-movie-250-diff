@@ -8,6 +8,5 @@ and archive/*.md to produce a Douban-styled website in _site/.
 
 from sitegen.build import generate
 
-
 if __name__ == '__main__':
     generate()

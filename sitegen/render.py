@@ -9,7 +9,6 @@ from html import escape
 
 from .models import ArchiveMonth, ChangeEntry, DailyDiff
 
-
 # ---------------------------------------------------------------------------
 # Static snippets
 # ---------------------------------------------------------------------------

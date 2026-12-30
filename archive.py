@@ -1,6 +1,7 @@
 import datetime
 import os
 import re
+
 from src.common import PATHS, log
 from src.readme_renderer import DATE_HEADING_RE, extract_date_headings, render_header
 
@@ -16,7 +17,7 @@ def parse_archive_dates(filepath: str) -> tuple:
         (first_date, last_date) 或 (None, None) 如果没有找到日期
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, encoding='utf-8') as f:
             content = f.read()
 
         dates = extract_date_headings(content)
@@ -40,7 +41,7 @@ def count_entries_and_movies(filepath: str) -> tuple:
         (entries_count, unique_movies_count)
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, encoding='utf-8') as f:
             content = f.read()
 
         entries = len(extract_date_headings(content))
@@ -157,7 +158,7 @@ def archive_data():
 
     # 读取当前 README
     try:
-        with open(PATHS['readme_filename'], 'r', encoding='utf-8') as f_readme:
+        with open(PATHS['readme_filename'], encoding='utf-8') as f_readme:
             lines = f_readme.readlines()
     except FileNotFoundError:
         log("README file not found")

@@ -3,18 +3,18 @@ import json
 import sys
 import traceback
 from datetime import datetime
-from typing import Any, Dict, List
-from src.spider import MovieSpider
-from src.diff_processor import DiffProcessor
-from src.common import log
+from typing import Any
 
+from src.common import log
+from src.diff_processor import DiffProcessor
+from src.spider import MovieSpider
 
 REQUIRED_MOVIE_FIELDS = {'rank', 'pic', 'name', 'link', 'score', 'id'}
 
 
-def load_mock_movies(file_path: str) -> List[Dict[str, Any]]:
+def load_mock_movies(file_path: str) -> list[dict[str, Any]]:
     """从本地 JSON 文件加载 mock 电影列表。"""
-    with open(file_path, 'r', encoding='utf-8') as f:
+    with open(file_path, encoding='utf-8') as f:
         movies = json.load(f)
 
     if not isinstance(movies, list):

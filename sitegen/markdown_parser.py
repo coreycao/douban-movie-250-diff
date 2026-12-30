@@ -9,8 +9,8 @@
 import re
 
 from src.readme_renderer import DATE_HEADING_RE
-from .models import ChangeEntry, DailyDiff
 
+from .models import ChangeEntry, DailyDiff
 
 _RE_DATE = DATE_HEADING_RE
 _RE_STAT = re.compile(r'- \*\*(.+?)\*\*:\s*(\d+)')
@@ -23,7 +23,7 @@ _RE_ARCHIVE_META = re.compile(r'^<!--\s*(\w[\w\s]*?):\s*(.+?)\s*-->$')
 
 def parse_markdown_diffs(filepath: str) -> list[DailyDiff]:
     """Parse a markdown file into a list of DailyDiff objects."""
-    with open(filepath, 'r', encoding='utf-8') as f:
+    with open(filepath, encoding='utf-8') as f:
         content = f.read()
 
     lines = content.split('\n')
@@ -189,7 +189,7 @@ def _parse_score_cell(cell: str) -> tuple[str, str, str]:
 def parse_archive_meta(filepath: str) -> dict:
     """Extract metadata from archive HTML comments."""
     meta = {}
-    with open(filepath, 'r', encoding='utf-8') as f:
+    with open(filepath, encoding='utf-8') as f:
         for line in f:
             line = line.strip()
             if not line.startswith('<!--'):

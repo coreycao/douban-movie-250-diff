@@ -1,10 +1,12 @@
-import requests
-from bs4 import BeautifulSoup
-from typing import List, Dict, Any
-from time import sleep, time
 import random
 from threading import Lock
-from src.common import log, REQUEST_CONFIG, get_headers
+from time import sleep, time
+from typing import Any
+
+import requests
+from bs4 import BeautifulSoup
+
+from src.common import REQUEST_CONFIG, get_headers, log
 
 
 class RateLimiter:
@@ -57,7 +59,7 @@ class MovieSpider:
             capacity=3
         )
 
-    def fetch_movie_list(self) -> List[Dict[str, Any]]:
+    def fetch_movie_list(self) -> list[dict[str, Any]]:
         """获取豆瓣Top250电影列表，抓取结果必须通过完整性校验"""
         movie_list = []
         for i in range(0, self.total_size, self.page_size):
@@ -75,7 +77,7 @@ class MovieSpider:
         self._validate_movie_list(movie_list)
         return movie_list
 
-    def _validate_movie_list(self, movie_list: List[Dict[str, Any]]) -> None:
+    def _validate_movie_list(self, movie_list: list[dict[str, Any]]) -> None:
         """校验抓取结果完整性：数量、排名唯一且恰好为 1..250、id 无重复。"""
         expected = self.total_size
         if len(movie_list) != expected:
@@ -86,7 +88,7 @@ class MovieSpider:
         try:
             ranks = [int(movie['rank']) for movie in movie_list]
         except (KeyError, TypeError, ValueError) as e:
-            raise RuntimeError(f"Invalid rank value in fetched movies: {e}")
+            raise RuntimeError(f"Invalid rank value in fetched movies: {e}") from e
         if sorted(ranks) != list(range(1, expected + 1)):
             raise RuntimeError(
                 f"Invalid rank sequence: expected exactly 1..{expected} with no gaps "
@@ -99,7 +101,7 @@ class MovieSpider:
                 f"{len(set(ids))} unique ids"
             )
 
-    def _fetch_page(self, start: int, page_num: int) -> List[Dict[str, Any]]:
+    def _fetch_page(self, start: int, page_num: int) -> list[dict[str, Any]]:
         """获取单页电影数据"""
         params = {'start': str(start), 'filter': ''}
         last_error = None
@@ -131,7 +133,7 @@ class MovieSpider:
                 sleep(self.retry_interval * (attempt + 1))
         raise RuntimeError(f"Failed to fetch page {page_num} after {self.retry_times} retries. Last error: {last_error}")
 
-    def _parse_page(self, html: str) -> List[Dict[str, Any]]:
+    def _parse_page(self, html: str) -> list[dict[str, Any]]:
         """解析页面HTML"""
         movies = []
         soup = BeautifulSoup(html, 'html.parser')
@@ -148,7 +150,7 @@ class MovieSpider:
             movies.append(movie)
         return movies
 
-    def _parse_movie_item(self, item: BeautifulSoup) -> Dict[str, Any]:
+    def _parse_movie_item(self, item: BeautifulSoup) -> dict[str, Any]:
         """解析单个电影数据"""
         item_pic = item.find('div', class_='pic')
         item_info = item.find('div', class_='info').find('div', class_='hd')
