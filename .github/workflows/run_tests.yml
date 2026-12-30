@@ -24,5 +24,8 @@ jobs:
       - name: install dependencies
         run: uv sync --frozen
 
+      - name: run lint
+        run: uv run ruff check .
+
       - name: run tests
         run: uv run python -m unittest discover -s test -v

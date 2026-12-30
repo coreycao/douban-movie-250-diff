@@ -19,6 +19,9 @@ jobs:
       - name: install dependencies
         run: uv sync --frozen
 
+      - name: run lint
+        run: uv run ruff check .
+
       # 测试门禁：测试失败则整个任务失败，不会带着坏代码抓取和提交
       - name: run tests
         run: uv run python -m unittest discover -s test
