@@ -2,7 +2,7 @@ import datetime
 import os
 import re
 
-from src.common import PATHS, log
+from src.common import PATHS, log, write_text_atomic
 from src.readme_renderer import DATE_HEADING_RE, extract_date_headings, render_header
 
 
@@ -146,8 +146,7 @@ def update_index():
             content += f"| {entry['archived_date']} | {date_range} | {entry['filename']} | {entry['entries']} |\n"
 
     # 写入索引文件
-    with open(index_path, 'w', encoding='utf-8') as f:
-        f.write(content)
+    write_text_atomic(index_path, content)
 
     log("Index updated successfully")
 
@@ -223,8 +222,7 @@ def archive_data():
     os.makedirs(PATHS['archive_dir'], exist_ok=True)
     archive_filename = os.path.join(PATHS['archive_dir'], f"{month_str}.md")
 
-    with open(archive_filename, 'w', encoding='utf-8') as f_archive:
-        f_archive.writelines(archive_content)
+    write_text_atomic(archive_filename, archive_content)
 
     log(f"Archived to {month_str}.md")
 
@@ -232,8 +230,7 @@ def archive_data():
     update_index()
 
     # 重置 README
-    with open(PATHS['readme_filename'], 'w', encoding='utf-8') as f:
-        f.write(render_header(today))
+    write_text_atomic(PATHS['readme_filename'], render_header(today))
 
     log("README reset complete")
 
