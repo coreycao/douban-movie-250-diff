@@ -164,7 +164,6 @@ class MovieSpider:
 
         return {
             'rank': item_pic.em.text.strip(),
-            'pic': item_pic.a.img['src'],
             'name': item_info.a.span.text.strip(),
             'link': movie_link,
             'score': item.find('div', class_='info').find('div', class_='bd')

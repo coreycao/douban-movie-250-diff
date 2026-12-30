@@ -11,7 +11,6 @@ def make_movie(rank, movie_id=None):
     """构造一条符合 spider 输出结构的电影记录"""
     return {
         'rank': str(rank),
-        'pic': f'https://img.example.com/p{rank}.webp',
         'name': f'Movie {rank}',
         'link': f'https://movie.douban.com/subject/{movie_id or (1000000 + rank)}',
         'score': '9.0',

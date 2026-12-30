@@ -9,7 +9,7 @@ from src.common import log
 from src.diff_processor import DiffProcessor
 from src.spider import MovieSpider
 
-REQUIRED_MOVIE_FIELDS = {'rank', 'pic', 'name', 'link', 'score', 'id'}
+REQUIRED_MOVIE_FIELDS = {'rank', 'name', 'link', 'score', 'id'}
 
 
 def load_mock_movies(file_path: str) -> list[dict[str, Any]]:

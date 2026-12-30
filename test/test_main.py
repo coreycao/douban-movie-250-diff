@@ -19,6 +19,7 @@ class TestMainMockMode(unittest.TestCase):
         self.readme_file = os.path.join(self.test_dir, "README.md")
         self.diffs_dir = os.path.join(self.test_dir, "diffs")
 
+        # state 里是旧格式记录（带 pic）：真实 state 文件是历史写入的，pic 只是多余字段
         self.recent_movies = [
             {
                 "rank": "1",
@@ -37,10 +38,10 @@ class TestMainMockMode(unittest.TestCase):
                 "id": "1000002"
             }
         ]
+        # 最新列表用 spider 当前的输出结构（已不含 pic）
         self.latest_movies = [
             {
                 "rank": "1",
-                "pic": "https://example.com/a.webp",
                 "name": "Mock Movie A",
                 "link": "https://movie.douban.com/subject/1000001",
                 "score": "9.8",
@@ -48,7 +49,6 @@ class TestMainMockMode(unittest.TestCase):
             },
             {
                 "rank": "2",
-                "pic": "https://example.com/c.webp",
                 "name": "Mock Movie C",
                 "link": "https://movie.douban.com/subject/1000003",
                 "score": "9.5",
@@ -142,6 +142,25 @@ class TestMainMockMode(unittest.TestCase):
             main.load_mock_movies(invalid_mock_file)
 
         self.assertIn("missing required fields", str(context.exception))
+
+    def test_load_mock_movies_tolerates_extra_fields(self):
+        """pic 已不再被提取，但历史 mock/state 记录带 pic（多余字段）仍须照常加载"""
+        legacy_file = os.path.join(self.test_dir, "legacy_with_pic.json")
+        with open(legacy_file, 'w', encoding='utf-8') as f:
+            json.dump([{
+                "rank": "1",
+                "pic": "https://example.com/legacy.webp",
+                "name": "Legacy Movie",
+                "link": "https://movie.douban.com/subject/1000001",
+                "score": "9.7",
+                "id": "1000001"
+            }], f)
+
+        movies = main.load_mock_movies(legacy_file)
+
+        self.assertEqual(len(movies), 1)
+        self.assertEqual(movies[0]['id'], "1000001")
+        self.assertEqual(movies[0]['pic'], "https://example.com/legacy.webp")  # 多余字段原样保留
 
 
 if __name__ == '__main__':
