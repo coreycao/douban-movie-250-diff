@@ -47,6 +47,10 @@ def parse_args(argv=None):
         '--readme-file',
         help='Override the README output file, useful for local mock tests'
     )
+    parser.add_argument(
+        '--diffs-dir',
+        help='Override the structured diff records directory, useful for local mock tests'
+    )
     return parser.parse_args(argv)
 
 
@@ -70,7 +74,8 @@ def run(argv=None) -> bool:
         # 处理电影列表差异
         processor = DiffProcessor(
             movie_list_file=args.state_file,
-            readme_file=args.readme_file
+            readme_file=args.readme_file,
+            diffs_dir=args.diffs_dir
         )
         processor.process_diff(latest_movies)
         return True

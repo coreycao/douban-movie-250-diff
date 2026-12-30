@@ -1,4 +1,10 @@
-"""构建编排：解析数据源（README / 归档 markdown），渲染写出 _site/。"""
+"""构建编排：合并数据源（JSON 权威 + markdown 兜底），渲染写出 _site/。
+
+数据源优先级（同一日期）：
+    diffs/<date>.json  >  README.md 解析  >  archive/*.md 解析
+JSON 记录覆盖同日期的 markdown 解析结果；两边都没有覆盖到的 JSON 日期
+（孤儿日期，如 README 章节意外丢失）追加到首页「最新」列表，保证不丢数据。
+"""
 
 import glob
 import json
@@ -6,6 +12,7 @@ import os
 import shutil
 from pathlib import Path
 
+from .diff_store import load_daily_diffs
 from .markdown_parser import parse_archive_meta, parse_markdown_diffs
 from .models import ArchiveMonth, DailyDiff
 from .render import (
@@ -94,12 +101,39 @@ def collect_archive_months(archive_dir: Path | str) -> list[ArchiveMonth]:
     return archive_months
 
 
+def apply_json_overlay(json_days: list[DailyDiff], latest_diffs: list[DailyDiff],
+                       archive_months: list[ArchiveMonth]) -> None:
+    """把 JSON 记录叠加到 markdown 解析结果上（就地修改后两个参数）。
+
+    - 首页列表 / 归档月份中同日期的 markdown 记录被 JSON 版本替换；
+    - 两边都没有的 JSON 日期（孤儿）追加到首页列表并按日期降序排序。
+    """
+    json_by_date = {d.date: d for d in json_days}
+
+    replaced = set()
+    for i, d in enumerate(latest_diffs):
+        if d.date in json_by_date:
+            latest_diffs[i] = json_by_date[d.date]
+            replaced.add(d.date)
+    for month in archive_months:
+        for i, d in enumerate(month.diffs):
+            if d.date in json_by_date:
+                month.diffs[i] = json_by_date[d.date]
+                replaced.add(d.date)
+
+    orphans = [d for date, d in json_by_date.items() if date not in replaced]
+    if orphans:
+        latest_diffs.extend(orphans)
+        latest_diffs.sort(key=lambda d: d.date, reverse=True)
+
+
 def generate():
     """Generate the full static site."""
     base_dir = Path(__file__).parent.parent
     site_dir = base_dir / '_site'
     assets_dir = base_dir / 'site_assets'
     archive_dir = base_dir / 'archive'
+    diffs_dir = base_dir / 'diffs'
 
     # Clean output
     if site_dir.exists():
@@ -125,14 +159,21 @@ def generate():
     archive_months = collect_archive_months(archive_dir)
     print(f"Parsed {len(archive_months)} archive months")
 
-    # 4. Copy static assets
+    # 4. Overlay authoritative JSON records (diffs/<date>.json)
+    if diffs_dir.exists():
+        json_days = load_daily_diffs(str(diffs_dir))
+        if json_days:
+            apply_json_overlay(json_days, latest_diffs, archive_months)
+            print(f"Overlaid {len(json_days)} JSON diff records")
+
+    # 5. Copy static assets
     if assets_dir.exists():
         for asset in assets_dir.iterdir():
             shutil.copy2(str(asset), str(site_dir / asset.name))
     else:
         print("Warning: site_assets/ directory not found")
 
-    # 5. Render pages
+    # 6. Render pages
     # index.html
     index_html = render_index(latest_diffs, archive_months, movies)
     (site_dir / 'index.html').write_text(index_html, encoding='utf-8')

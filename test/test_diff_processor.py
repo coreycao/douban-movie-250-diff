@@ -312,7 +312,8 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         self.original_paths = {
             'movie_list_filename': os.path.join(self.test_dir, 'movies.json'),
             'readme_filename': os.path.join(self.test_dir, 'README.md'),
-            'archive_dir': os.path.join(self.test_dir, 'archive')
+            'archive_dir': os.path.join(self.test_dir, 'archive'),
+            'diffs_dir': os.path.join(self.test_dir, 'diffs')
         }
 
         # patch PATHS
@@ -320,6 +321,7 @@ class TestDiffProcessorIntegration(unittest.TestCase):
         self.paths_patcher.start()
 
         self.processor = DiffProcessor()
+        self.diffs_dir = self.original_paths['diffs_dir']
 
     def tearDown(self):
         """每个测试后清理临时目录"""
@@ -509,6 +511,79 @@ class TestDiffProcessorIntegration(unittest.TestCase):
             raise IOError('disk full')
 
         with patch('src.diff_processor.write_text_atomic', side_effect=fake_write):
+            with self.assertRaises(IOError):
+                self.processor.process_diff(updated_movies)
+
+        # state 未被推进：下次运行会重试同一批变更
+        with open(self.original_paths['movie_list_filename'], 'r', encoding='utf-8') as f:
+            saved = json.load(f)
+        self.assertEqual(saved, movies)
+
+    def test_changes_writes_diff_record(self):
+        """有变化时应写结构化 diff 记录 diffs/<date>.json"""
+        initial_movies = [
+            {'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'}
+        ]
+        self.processor.process_diff(initial_movies)
+
+        updated_movies = [
+            {'id': '1', 'rank': '2', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'},
+            {'id': '2', 'rank': '1', 'name': 'B', 'score': '8.5', 'link': 'y', 'pic': 'y'}
+        ]
+        result = self.processor.process_diff(updated_movies)
+
+        self.assertTrue(result)
+        record_path = os.path.join(self.diffs_dir, f"{date.today().isoformat()}.json")
+        self.assertTrue(os.path.exists(record_path))
+
+        with open(record_path, 'r', encoding='utf-8') as f:
+            record = json.load(f)
+
+        self.assertEqual(record['date'], date.today().isoformat())
+        # added：id 2
+        self.assertEqual([m['id'] for m in record['added']], ['2'])
+        # 记录只含 diff 所需字段，pic 不落盘
+        self.assertEqual(
+            sorted(record['added'][0].keys()), ['id', 'link', 'name', 'rank', 'score'])
+        # removed：无
+        self.assertEqual(record['removed'], [])
+        # changed：id 1 排名 1→2
+        self.assertEqual(len(record['changed']), 1)
+        self.assertEqual(record['changed'][0]['old']['rank'], '1')
+        self.assertEqual(record['changed'][0]['new']['rank'], '2')
+
+    def test_no_changes_writes_no_diff_record(self):
+        """无变化时不写 diff 记录"""
+        movies = [
+            {'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'}
+        ]
+        self.processor.process_diff(movies)  # 首次运行建立 baseline
+        self.assertFalse(os.path.exists(self.diffs_dir))
+
+        result = self.processor.process_diff(movies)  # 无变化
+        self.assertFalse(result)
+        self.assertFalse(os.path.exists(self.diffs_dir))
+
+    def test_first_run_writes_no_diff_record(self):
+        """首次运行（建立 baseline）不写 diff 记录"""
+        self.processor.process_diff([
+            {'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'}
+        ])
+        self.assertFalse(os.path.exists(self.diffs_dir))
+
+    def test_diff_record_write_failure_blocks_state_save(self):
+        """diff 记录写失败时必须抛错且不推进 state，站点数据源不能缺天"""
+        movies = [
+            {'id': '1', 'rank': '1', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'}
+        ]
+        self.processor.process_diff(movies)  # 首次运行建立 baseline
+
+        updated_movies = [
+            {'id': '1', 'rank': '2', 'name': 'A', 'score': '9.0', 'link': 'x', 'pic': 'x'}
+        ]
+
+        with patch('src.diff_processor.save_diff_record',
+                   side_effect=IOError('disk full')):
             with self.assertRaises(IOError):
                 self.processor.process_diff(updated_movies)
 

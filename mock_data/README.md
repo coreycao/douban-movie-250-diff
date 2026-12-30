@@ -11,11 +11,13 @@ cp README.md "$tmp_dir/README.md"
 python main.py \
   --mock mock_data/latest_movie_250.json \
   --state-file "$tmp_dir/recently_movie_250.json" \
-  --readme-file "$tmp_dir/README.md"
+  --readme-file "$tmp_dir/README.md" \
+  --diffs-dir "$tmp_dir/diffs"
 ```
 
 Inspect the generated mock output:
 
 ```bash
 cat "$tmp_dir/README.md"
+cat "$tmp_dir/diffs"/*.json
 ```

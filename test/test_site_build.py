@@ -3,11 +3,12 @@ import tempfile
 import unittest
 
 from sitegen.build import (
+    apply_json_overlay,
     collect_archive_months,
     dedupe_by_date,
     month_label,
 )
-from sitegen.models import DailyDiff
+from sitegen.models import ArchiveMonth, DailyDiff
 
 
 def make_diff(day, total=1):
@@ -134,6 +135,69 @@ class TestCollectArchiveMonths(unittest.TestCase):
         months = collect_archive_months(self.archive_dir)
 
         self.assertEqual([m.filename for m in months], ['2026-11', '2026-10'])
+
+
+class TestApplyJsonOverlay(unittest.TestCase):
+    """JSON 记录覆盖 markdown 解析结果"""
+
+    def test_json_replaces_same_date_in_latest(self):
+        md_day = make_diff('2026-12-30', total=1)
+        json_day = make_diff('2026-12-30', total=77)
+        latest = [make_diff('2026-12-29', total=2), md_day]
+
+        apply_json_overlay([json_day], latest, [])
+
+        self.assertEqual(len(latest), 2)
+        self.assertIs(latest[1], json_day)
+        self.assertEqual(latest[1].total_changes, 77)
+        # 未命中日期的 markdown 记录原样保留
+        self.assertEqual(latest[0].total_changes, 2)
+
+    def test_json_replaces_same_date_in_month(self):
+        month = ArchiveMonth(
+            filename='2026-12', month_label='2026年12月',
+            diffs=[make_diff('2026-12-05', total=1)],
+        )
+        json_day = make_diff('2026-12-05', total=42)
+        latest = []
+
+        apply_json_overlay([json_day], latest, [month])
+
+        self.assertIs(month.diffs[0], json_day)
+        self.assertEqual(month.diffs[0].total_changes, 42)
+        self.assertEqual(latest, [])  # 不产生重复
+
+    def test_orphan_json_day_appended_to_latest(self):
+        """两边都没有的 JSON 日期（如 README 章节丢失）追加到首页，不丢数据"""
+        latest = [make_diff('2026-12-30')]
+        orphan = make_diff('2026-12-28')
+
+        apply_json_overlay([orphan], latest, [])
+
+        self.assertEqual([d.date for d in latest], ['2026-12-30', '2026-12-28'])
+
+    def test_no_duplicates_when_date_in_both_latest_and_month(self):
+        """异常数据（同日期同时在首页和归档）也只以 JSON 为准，不重复"""
+        latest = [make_diff('2026-12-05')]
+        month = ArchiveMonth(
+            filename='2026-12', month_label='2026年12月',
+            diffs=[make_diff('2026-12-05')],
+        )
+        json_day = make_diff('2026-12-05', total=9)
+
+        apply_json_overlay([json_day], latest, [month])
+
+        self.assertIs(latest[0], json_day)
+        self.assertIs(month.diffs[0], json_day)
+
+    def test_empty_json_list_is_noop(self):
+        latest = [make_diff('2026-12-30')]
+        month = ArchiveMonth(filename='2026-12', diffs=[make_diff('2026-12-05')])
+
+        apply_json_overlay([], latest, [month])
+
+        self.assertEqual(latest[0].total_changes, 1)
+        self.assertEqual(month.diffs[0].total_changes, 1)
 
 
 if __name__ == '__main__':

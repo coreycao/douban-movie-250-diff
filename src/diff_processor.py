@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Dict, List, Tuple, Any
 from src.common import PATHS, log, write_text_atomic
+from src.diff_record import save_diff_record
 from src.readme_renderer import (
     extract_history_sections,
     render_changes_table,
@@ -15,16 +16,19 @@ from src.readme_renderer import (
 
 
 class DiffProcessor:
-    def __init__(self, movie_list_file: str = None, readme_file: str = None):
+    def __init__(self, movie_list_file: str | None = None,
+                 readme_file: str | None = None,
+                 diffs_dir: str | None = None):
         self.movie_list_file = movie_list_file or PATHS['movie_list_filename']
         self.readme_file = readme_file or PATHS['readme_filename']
+        self.diffs_dir = diffs_dir or PATHS['diffs_dir']
 
     def process_diff(self, latest_movies: List[Dict[str, Any]]) -> bool:
         """处理电影列表差异并生成报告。
 
         失败时抛出异常（由调用方决定退出码），绝不吞错；
-        README 先写成功、state 后写，写 README 失败时 state 保持不变，
-        下次运行会重试同一批变更，保证变更不会被静默丢弃。
+        README 与 diffs/<date>.json 先写成功、state 后写——任何一步失败
+        state 都保持不变，下次运行会重试同一批变更，保证变更不会被静默丢弃。
         """
         recent_movies = self._load_recent_movies()
         if not recent_movies:  # 首次运行
@@ -35,6 +39,7 @@ class DiffProcessor:
         changes = self._compare_movies(recent_movies, latest_movies)
         if changes.has_changes():
             self._update_readme(changes)
+            save_diff_record(self.diffs_dir, date.today().isoformat(), changes)
             self._save_latest_movies(latest_movies)
             return True
         return False

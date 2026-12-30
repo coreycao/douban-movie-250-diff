@@ -17,6 +17,7 @@ class TestMainMockMode(unittest.TestCase):
         self.mock_file = os.path.join(self.test_dir, "latest_movies.json")
         self.state_file = os.path.join(self.test_dir, "recent_movies.json")
         self.readme_file = os.path.join(self.test_dir, "README.md")
+        self.diffs_dir = os.path.join(self.test_dir, "diffs")
 
         self.recent_movies = [
             {
@@ -73,7 +74,8 @@ class TestMainMockMode(unittest.TestCase):
             result = main.run([
                 '--mock', self.mock_file,
                 '--state-file', self.state_file,
-                '--readme-file', self.readme_file
+                '--readme-file', self.readme_file,
+                '--diffs-dir', self.diffs_dir
             ])
 
         self.assertTrue(result)
@@ -90,6 +92,16 @@ class TestMainMockMode(unittest.TestCase):
         with open(self.state_file, 'r', encoding='utf-8') as f:
             saved_movies = json.load(f)
         self.assertEqual(saved_movies, self.latest_movies)
+
+        # 结构化 diff 记录也应写入（站点的权威数据源）
+        record_path = os.path.join(self.diffs_dir, f"{date.today().isoformat()}.json")
+        self.assertTrue(os.path.exists(record_path))
+        with open(record_path, 'r', encoding='utf-8') as f:
+            record = json.load(f)
+        self.assertEqual(record['date'], date.today().isoformat())
+        self.assertEqual([m['id'] for m in record['added']], ['1000003'])
+        self.assertEqual([m['id'] for m in record['removed']], ['1000002'])
+        self.assertEqual(len(record['changed']), 1)  # Mock Movie A 评分 9.7→9.8
 
     def test_run_returns_false_when_fetch_fails(self):
         """抓取失败时 run 返回 False（进程将以非零码退出，Actions 标红）"""

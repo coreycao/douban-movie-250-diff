@@ -5,7 +5,8 @@ import random
 PATHS = {
     'movie_list_filename': "recently_movie_250.json",
     'readme_filename': "README.md",
-    'archive_dir': "archive"
+    'archive_dir': "archive",
+    'diffs_dir': "diffs"
 }
 
 
