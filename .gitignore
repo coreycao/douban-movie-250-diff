@@ -25,3 +25,6 @@ Screenshot*.png
 
 # Project analysis files
 project_analysis.md
+
+# Scratch artifacts
+.scratch/
