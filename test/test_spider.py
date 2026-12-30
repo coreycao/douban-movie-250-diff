@@ -75,7 +75,7 @@ class TestMovieSpider(unittest.TestCase):
         self.spider = MovieSpider()
 
     @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速（重试次数等断言不变）
-    @patch('requests.get')
+    @patch('requests.Session.get')  # spider 复用同一 Session，直接在类上打桩
     def test_fetch_page_request_failure(self, mock_get, _mock_sleep):
         # 模拟请求失败场景
         mock_get.side_effect = RequestException('Connection error')
@@ -87,7 +87,7 @@ class TestMovieSpider(unittest.TestCase):
         self.assertEqual(mock_get.call_count, 3)  # 确认重试3次
 
     @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速
-    @patch('requests.get')
+    @patch('requests.Session.get')
     def test_fetch_page_bad_status(self, mock_get, _mock_sleep):
         # 模拟非200状态码响应
         mock_response = MagicMock()
@@ -115,7 +115,7 @@ class TestMovieSpider(unittest.TestCase):
             self.spider._parse_movie_item(invalid_item)
 
     @patch('src.spider.sleep')  # 跳过重试退避，保持测试快速
-    @patch('requests.get')
+    @patch('requests.Session.get')
     def test_fetch_movie_list_partial_failure(self, mock_get, _mock_sleep):
         # 模拟部分页面获取失败
         def mock_response(*args, **kwargs):

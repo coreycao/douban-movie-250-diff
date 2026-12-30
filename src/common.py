@@ -49,7 +49,9 @@ REQUEST_CONFIG = {
     'total_size': 250,
     'min_delay': 2,  # 最小延迟（秒）
     'max_delay': 5,  # 最大延迟（秒）
-    'rate_limit': 0.3  # 每秒最大请求数
+    'rate_limit': 0.3,  # 每秒最大请求数
+    'retry_times': 3,  # 单页请求的最大尝试次数
+    'retry_interval': 2  # 重试基础间隔（秒），实际间隔按尝试次数递增
 }
 
 

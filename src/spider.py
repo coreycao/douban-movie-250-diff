@@ -1,6 +1,5 @@
 import random
-from threading import Lock
-from time import sleep, time
+from time import monotonic, sleep
 from typing import Any
 
 import requests
@@ -21,26 +20,26 @@ class RateLimiter:
         self.rate = rate
         self.capacity = capacity
         self.tokens = capacity
-        self.last_time = time()
-        self.lock = Lock()
+        # monotonic 不受系统校时/NTP 跳变影响，令牌计时不会被突然拨动
+        self.last_time = monotonic()
 
     def acquire(self):
         """获取一个令牌，如果令牌不足则等待"""
-        with self.lock:
-            now = time()
-            elapsed = now - self.last_time
-            # 计算新生成的令牌数
-            self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)
-            self.last_time = now
+        # 仅限单线程流水线使用（当前唯一的调用方 MovieSpider 就是单线程），无需加锁
+        now = monotonic()
+        elapsed = now - self.last_time
+        # 计算新生成的令牌数
+        self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)
+        self.last_time = now
 
-            if self.tokens < 1:
-                # 令牌不足，计算等待时间
-                wait_time = (1 - self.tokens) / self.rate
-                sleep(wait_time)
-                self.tokens = 0
-            else:
-                # 消耗一个令牌
-                self.tokens -= 1
+        if self.tokens < 1:
+            # 令牌不足，计算等待时间
+            wait_time = (1 - self.tokens) / self.rate
+            sleep(wait_time)
+            self.tokens = 0
+        else:
+            # 消耗一个令牌
+            self.tokens -= 1
 
 
 class MovieSpider:
@@ -51,8 +50,10 @@ class MovieSpider:
         self.total_size = REQUEST_CONFIG['total_size']
         self.min_delay = REQUEST_CONFIG['min_delay']
         self.max_delay = REQUEST_CONFIG['max_delay']
-        self.retry_times = 3
-        self.retry_interval = 2
+        self.retry_times = REQUEST_CONFIG['retry_times']
+        self.retry_interval = REQUEST_CONFIG['retry_interval']
+        # 会话复用底层 TCP 连接（keep-alive），避免每个请求重新握手
+        self.session = requests.Session()
         # 初始化限频器
         self.rate_limiter = RateLimiter(
             rate=REQUEST_CONFIG['rate_limit'],
@@ -110,10 +111,11 @@ class MovieSpider:
                 # 通过限频器控制请求速率
                 self.rate_limiter.acquire()
                 log(f"Fetching page {page_num}... (attempt {attempt + 1}/{self.retry_times})")
-                response = requests.get(
+                response = self.session.get(
                     self.url,
                     params=params,
-                    headers=get_headers(),  # 使用随机 User-Agent
+                    # 每次请求单独传头以保持 UA 轮换；不把 headers 烧进 session（那会固定首次的 UA）
+                    headers=get_headers(),
                     timeout=self.timeout
                 )
                 if response.status_code == 200:
@@ -152,10 +154,14 @@ class MovieSpider:
 
     def _parse_movie_item(self, item: BeautifulSoup) -> dict[str, Any]:
         """解析单个电影数据"""
+        # 有意的重试不对称：页面级异常（_parse_page 抛出的 ValueError，如反爬页）会走 3 次重试，
+        # 而这里的单条条目解析错误（AttributeError/KeyError）不做重试，直接让本次运行失败。
+        # 原因：缺条目的页面过不了 1..250 完整性校验，静默降级毫无意义；且流水线先写 README、
+        # 再写 diff 记录、最后落 state，硬失败是安全的，下次运行会整体重试。
         item_pic = item.find('div', class_='pic')
         item_info = item.find('div', class_='info').find('div', class_='hd')
         movie_link = item_info.a['href'].strip('/')
-        
+
         return {
             'rank': item_pic.em.text.strip(),
             'pic': item_pic.a.img['src'],

@@ -6,7 +6,7 @@ from src.spider import RateLimiter
 
 
 class MockClock:
-    """模拟时钟，用于控制 RateLimiter 中的 time() 和 sleep() 调用，避免真实延迟"""
+    """模拟时钟，用于控制 RateLimiter 中的 monotonic() 和 sleep() 调用，避免真实延迟"""
 
     def __init__(self, start=1000.0):
         self._time = start
@@ -29,7 +29,7 @@ class _MockedTimeTestCase(unittest.TestCase):
 
     def setUp(self):
         self.clock = MockClock()
-        self.time_patcher = patch('src.spider.time', side_effect=self.clock.time_func)
+        self.time_patcher = patch('src.spider.monotonic', side_effect=self.clock.time_func)
         self.sleep_patcher = patch('src.spider.sleep', side_effect=self.clock.sleep_func)
         self.time_patcher.start()
         self.sleep_patcher.start()
